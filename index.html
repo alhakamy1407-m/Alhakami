@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>دفتر الديون</title>
+<meta name="claude:search" content="دفتر ديون (أجل) للبقالات والمحلات في اليمن. يسجل المستخدم الزبائن بصورهم وأرقامهم (مع اختيار الرقم من جهات الاتصال) وما عليهم من ديون ودفعاتهم بالريال اليمني والسعودي، مع تعديل الحركات وتذكير واتساب. تصميم بسيط يشبه دفتر الحسابات، ويحفظ البيانات على الجهاز، مع قفل بالرقم السري وحفظ سحابي اختياري بحساب Claude.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#14213d;--mute:#5b6678;--line:#d5dbe4;--debt:#b3261e;--pay:#1b7a4b;--accent:#243b6b;--accent-ink:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mute:#9aa6bd;--line:#2a3652;--debt:#ff8a80;--pay:#6fd6a0;--accent:#8fb0ff;--accent-ink:#0f1624}}
+:root[data-theme="dark"]{--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mute:#9aa6bd;--line:#2a3652;--debt:#ff8a80;--pay:#6fd6a0;--accent:#8fb0ff;--accent-ink:#0f1624}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 16px 96px}
+h1{font-size:24px;margin:8px 0 12px;font-weight:700}
+h2{font-size:18px;margin:0}
+.totals{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.tot{flex:1;min-width:140px;background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--debt);border-radius:6px;padding:10px 12px}
+.tot small{color:var(--mute);display:block}
+.tot b{font-size:22px;color:var(--debt)}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:10px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;font-weight:500;cursor:pointer;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:10px 14px;display:inline-flex;align-items:center;justify-content:center}
+button.ghost{background:transparent;color:var(--accent)}
+button.danger{background:transparent;color:var(--debt);border-color:var(--debt)}
+button.ic{padding:4px 8px;font-size:13px}
+button.ic svg{margin:0}
+button.ic svg+*{margin-inline-start:6px}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-inline-end:6px;flex:none}
+button.ic svg.i{margin-inline-end:0;width:18px;height:18px}
+.av{width:44px;height:44px;border-radius:50%;background:var(--line);color:var(--mute);display:inline-flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
+.av.lg{width:88px;height:88px}
+.av img{width:100%;height:100%;object-fit:cover}
+.av svg.i{margin:0;width:24px;height:24px}
+.av.lg svg.i{width:44px;height:44px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1}
+.cust{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:start;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;margin-bottom:8px;padding:10px 12px}
+.who{display:flex;align-items:center;gap:10px}
+.who small{display:block;color:var(--mute);font-weight:400}
+.bal{font-weight:700;color:var(--debt);text-align:end}
+.bal.zero{color:var(--pay)}
+.tx{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.tx small{display:block;color:var(--mute)}
+.tx .d{color:var(--debt);font-weight:700}.tx .p{color:var(--pay);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px}
+.empty{color:var(--mute);text-align:center;padding:28px 8px}
+.bar{position:fixed;inset:auto 0 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.bar button{width:100%;max-width:528px;margin:0 auto}
+a.wa{display:flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid var(--pay);color:var(--pay);border-radius:6px;padding:10px 14px;font-weight:500}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div class="bar" id="bar"><button id="addC"></button></div>
+<script>
+var KEY="dyoon-v1",CUR={YER:"ريال يمني",SAR:"ريال سعودي"};
+var data={customers:[]},view=null,form=null,q="";
+try{var s=localStorage.getItem(KEY);if(s){var p=JSON.parse(s);if(p&&p.customers)data=p}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}schedSync()}
+var IC={download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',upload:'<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',back:'<path d="M9 6l6 6-6 6"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',wa:'<path d="M4 20l1.5-4A8 8 0 1 1 8 18.5z"/>',contacts:'<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17c0-2 2-3 4-3s4 1 4 3"/>',camera:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>',share:'<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6"/>',check:'<path d="M5 12l5 5 9-10"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>'};
+function ic(n){var s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("class","i");s.innerHTML=IC[n];return s}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function fmt(n){return Number(n).toLocaleString("en-US")}
+function bals(c){var b={YER:0,SAR:0};c.tx.forEach(function(t){b[t.cur]+=(t.type==="debt"?1:-1)*t.amt});return b}
+function balText(b){var o=[];for(var k in b){if(b[k]!==0)o.push(fmt(b[k])+" "+CUR[k])}return o.length?o.join(" + "):"لا يوجد دين"}
+function isZero(b){return b.YER===0&&b.SAR===0}
+function el(tag,attrs,kids){var e=document.createElement(tag);for(var k in (attrs||{})){if(k==="text")e.textContent=attrs[k];else if(k.slice(0,2)==="on")e[k]=attrs[k];else e.setAttribute(k,attrs[k])}(kids||[]).forEach(function(c){if(c)e.appendChild(c)});return e}
+function ib(icon,label,attrs){var b=el("button",attrs);b.appendChild(ic(icon));if(label)b.appendChild(document.createTextNode(label));return b}
+function av(c,big){var d=el("span",{"class":"av"+(big?" lg":"")});if(c.photo)d.appendChild(el("img",{src:c.photo,alt:""}));else d.appendChild(ic("user"));return d}
+function phoneWa(ph){var d=(ph||"").replace(/\D/g,"");if(!d)return"";if(d.indexOf("00")===0)d=d.slice(2);else if(d.indexOf("967")!==0){d=d.replace(/^0+/,"");d="967"+d}return d}
+function readPhoto(file,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(im.width,im.height),cv=document.createElement("canvas");cv.width=cv.height=160;cv.getContext("2d").drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,160,160);cb(cv.toDataURL("image/jpeg",0.8))};im.src=r.result};r.readAsDataURL(file)}
+function render(){
+  var app=document.getElementById("app");app.textContent="";
+  document.getElementById("bar").classList.toggle("hidden",!!view||!!form||locked);
+  if(locked)return renderLock(app);
+  if(form)return renderForm(app);
+  if(view){var c=data.customers.filter(function(x){return x.id===view})[0];if(c)return renderCust(app,c);view=null}
+  renderList(app)
+}
+function renderList(app){
+  var tot={YER:0,SAR:0};data.customers.forEach(function(c){var b=bals(c);tot.YER+=b.YER;tot.SAR+=b.SAR});
+  app.appendChild(el("h1",{text:"دفتر الديون"}));
+  var bk=ib("download","نسخة احتياطية",{"class":"ghost ic",style:"margin-bottom:12px;gap:6px"});bk.onclick=function(){form={kind:"backup"};render()};app.appendChild(bk);
+  var sb=ib("lock","الحماية والحفظ السحابي",{"class":"ghost ic",style:"margin:0 8px 12px;gap:6px"});sb.onclick=function(){form={kind:"security"};render()};app.appendChild(sb);
+  var t=el("div",{"class":"totals"});
+  ["YER","SAR"].forEach(function(k){if(tot[k]!==0||k==="YER")t.appendChild(el("div",{"class":"tot"},[el("small",{text:"إجمالي الديون: "+CUR[k]}),el("b",{text:fmt(tot[k])})]))});
+  app.appendChild(t);
+  var inp=el("input",{type:"search",placeholder:"ابحث عن زبون",value:q});
+  inp.oninput=function(){q=inp.value;var pos=inp.selectionStart;render();var n=document.querySelector("input[type=search]");if(n){n.focus();n.setSelectionRange(pos,pos)}};
+  app.appendChild(inp);
+  var list=data.customers.filter(function(c){return !q||c.name.indexOf(q)>-1||(c.phone||"").indexOf(q)>-1});
+  list.sort(function(a,b){var x=bals(a),y=bals(b);return (y.YER+y.SAR)-(x.YER+x.SAR)});
+  if(!list.length){app.appendChild(el("div",{"class":"empty",text:data.customers.length?"لا يوجد زبون بهذا الاسم.":"لم تضف أي زبون بعد. اضغط «إضافة زبون» للبدء."}));return}
+  list.forEach(function(c){var b=bals(c);
+    var btn=el("button",{"class":"cust"},[el("span",{"class":"who"},[av(c),el("span",{text:c.name},[c.phone?el("small",{text:c.phone}):null])]),el("span",{"class":"bal"+(isZero(b)?" zero":""),text:balText(b)})]);
+    btn.onclick=function(){view=c.id;render();window.scrollTo(0,0)};app.appendChild(btn)})
+}
+function renderCust(app,c){
+  var b=bals(c);
+  var top=el("div",{"class":"row"});
+  var back=ib("back","رجوع",{"class":"ghost"});back.onclick=function(){view=null;render()};
+  var ed=ib("edit","تعديل",{"class":"ghost"});ed.onclick=function(){form={kind:"cust",id:c.id,d:{name:c.name,phone:c.phone||"",photo:c.photo||""}};render()};
+  var sh=ib("share","مشاركة",{"class":"ghost"});
+  sh.onclick=function(){
+    var lines=["كشف حساب: "+c.name];c.tx.forEach(function(t){lines.push(t.date+" - "+(t.type==="debt"?"دين":"دفعة")+" "+fmt(t.amt)+" "+CUR[t.cur]+(t.note?" ("+t.note+")":""))});lines.push("المتبقي: "+balText(b));
+    var txt=lines.join("\n");
+    
+    shareTxt(txt)};
+  top.appendChild(back);top.appendChild(ed);top.appendChild(sh);app.appendChild(top);
+  app.appendChild(el("div",{style:"display:flex;align-items:center;gap:14px;margin:14px 0"},[av(c,true),el("div",{},[el("h1",{text:c.name,style:"margin:0"}),c.phone?el("div",{style:"color:var(--mute)",text:c.phone}):null])]));
+  app.appendChild(el("div",{"class":"card"},[el("small",{text:"المتبقي عليه",style:"color:var(--mute)"}),el("div",{"class":"bal"+(isZero(b)?" zero":""),style:"font-size:22px;text-align:start",text:balText(b)})]));
+  var r=el("div",{"class":"row"});
+  var d=ib("plus","تسجيل دين");d.onclick=function(){form={kind:"tx",cid:c.id,d:{type:"debt",amt:"",cur:"YER",note:""}};render()};
+  var p=ib("minus","تسجيل دفعة",{"class":"ghost"});p.onclick=function(){form={kind:"tx",cid:c.id,d:{type:"pay",amt:"",cur:"YER",note:""}};render()};
+  r.appendChild(d);r.appendChild(p);app.appendChild(r);
+  var wa=phoneWa(c.phone);
+  if(wa&&!isZero(b)){var msg="السلام عليكم "+c.name+"، نذكّرك بأن عليك مبلغ "+balText(b)+". شكراً لك.";
+    var a=el("a",{"class":"wa",href:"https://wa.me/"+wa+"?text="+encodeURIComponent(msg),target:"_blank",rel:"noopener"});
+    a.appendChild(ic("wa"));a.appendChild(document.createTextNode("إرسال تذكير واتساب"));
+    app.appendChild(el("div",{style:"height:10px"}));app.appendChild(a)}
+  app.appendChild(el("h2",{text:"السجل",style:"margin:18px 0 4px"}));
+  if(!c.tx.length)app.appendChild(el("div",{"class":"empty",text:"لا توجد حركات بعد."}));
+  c.tx.slice().reverse().forEach(function(t){
+    var e=ib("edit","",{"class":"ghost ic","aria-label":"تعديل الحركة"});
+    e.onclick=function(){form={kind:"tx",cid:c.id,tid:t.id,d:{type:t.type,amt:String(t.amt),cur:t.cur,note:t.note||""}};render()};
+    var del=ib("trash","",{"class":"danger ic","aria-label":"حذف الحركة"});
+    del.onclick=function(){if(del.dataset.sure){c.tx=c.tx.filter(function(x){return x.id!==t.id});save();render()}else{del.dataset.sure="1";del.appendChild(document.createTextNode("تأكيد"))}};
+    app.appendChild(el("div",{"class":"tx"},[
+      el("div",{},[el("span",{text:t.type==="debt"?"دين":"دفعة"}),el("small",{text:t.date+(t.note?" - "+t.note:"")})]),
+      el("div",{style:"text-align:end"},[el("div",{"class":t.type==="debt"?"d":"p",text:(t.type==="debt"?"+":"-")+fmt(t.amt)+" "+CUR[t.cur]}),el("div",{style:"display:flex;gap:6px;justify-content:flex-end;margin-top:4px"},[e,del])])]))});
+  var dc=ib("trash","حذف الزبون",{"class":"danger",style:"margin-top:24px;width:100%"});
+  dc.onclick=function(){if(dc.dataset.sure){data.customers=data.customers.filter(function(x){return x.id!==c.id});save();view=null;render()}else{dc.dataset.sure="1";dc.lastChild.textContent="اضغط مرة ثانية للتأكيد"}};
+  app.appendChild(dc)
+}
+function shareTxt(txt){
+  function sheet(){form={kind:"share",txt:txt};render();window.scrollTo(0,0)}
+  try{if(navigator.share){navigator.share({text:txt}).catch(function(e){if(!e||e.name!=="AbortError")sheet()});return}}catch(e){}
+  sheet()
+}
+function renderShare(app,f){
+  var back=ib("back","رجوع",{"class":"ghost"});back.onclick=function(){form=null;render()};
+  app.appendChild(back);app.appendChild(el("h1",{text:"مشاركة"}));
+  var ta=el("textarea",{rows:"9",readonly:"readonly",style:"width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:10px"});ta.value=f.txt;app.appendChild(ta);
+  var a=el("a",{"class":"wa",href:"https://wa.me/?text="+encodeURIComponent(f.txt),target:"_blank",rel:"noopener"});
+  a.appendChild(ic("wa"));a.appendChild(document.createTextNode("إرسال عبر واتساب"));app.appendChild(a);
+  var msg=el("div",{style:"min-height:24px;margin:10px 0 4px;color:var(--pay)"});
+  var cb=ib("share","نسخ النص",{"class":"ghost",style:"width:100%"});
+  cb.onclick=function(){ta.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}
+    if(ok){msg.textContent="تم النسخ."}else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(f.txt).then(function(){msg.textContent="تم النسخ."}).catch(function(){msg.style.color="var(--debt)";msg.textContent="حدد النص وانسخه يدوياً."})}else{msg.style.color="var(--debt)";msg.textContent="حدد النص وانسخه يدوياً."}};
+  app.appendChild(cb);app.appendChild(msg)
+}
+function renderBackup(app,f){
+  var back=ib("back","رجوع",{"class":"ghost"});back.onclick=function(){form=null;render()};
+  app.appendChild(back);
+  app.appendChild(el("h1",{text:"النسخة الاحتياطية"}));
+  var msg=el("div",{style:"min-height:24px;margin-bottom:8px;color:var(--pay)"});app.appendChild(msg);
+  var code=JSON.stringify(data);
+  var c1=el("div",{"class":"card"},[el("b",{text:"حفظ نسخة"}),el("p",{text:"انسخ النسخة وأرسلها لنفسك على واتساب، أو احفظها في ملاحظات الجوال.",style:"color:var(--mute);margin:4px 0 10px"})]);
+  var sv=ib("share","نسخ ومشاركة النسخة",{style:"width:100%"});
+  sv.onclick=function(){
+    function cp(){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(code).then(function(){msg.style.color="var(--pay)";msg.textContent="تم نسخ النسخة الاحتياطية."}).catch(function(){msg.style.color="var(--debt)";msg.textContent="تعذر النسخ هنا."})}else{msg.style.color="var(--debt)";msg.textContent="تعذر النسخ هنا."}}
+    shareTxt(code)};
+  c1.appendChild(sv);app.appendChild(c1);
+  var c2=el("div",{"class":"card"},[el("b",{text:"استرجاع نسخة"}),el("p",{text:"الصق النسخة هنا. الاسترجاع يستبدل كل البيانات الحالية.",style:"color:var(--mute);margin:4px 0 10px"})]);
+  var ta=el("textarea",{placeholder:"الصق النسخة الاحتياطية هنا",rows:"4",style:"width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:10px"});
+  var rs=ib("upload","استرجاع النسخة",{"class":"ghost",style:"width:100%"});
+  rs.onclick=function(){
+    var np;
+    try{np=JSON.parse(ta.value.trim());if(!np||!Array.isArray(np.customers))throw 0}catch(e){msg.style.color="var(--debt)";msg.textContent="النسخة غير صحيحة. تأكد أنك لصقتها كاملة.";return}
+    if(!rs.dataset.sure){rs.dataset.sure="1";msg.style.color="var(--debt)";msg.textContent="سيتم استبدال كل البيانات الحالية. اضغط مرة ثانية للتأكيد.";return}
+    data=np;save();form=null;view=null;render()};
+  c2.appendChild(ta);c2.appendChild(rs);app.appendChild(c2)
+}
+function renderForm(app){
+  var f=form,d=f.d,err=el("div",{style:"color:var(--debt);min-height:24px"}),inps={};
+  if(f.kind==="backup")return renderBackup(app,f);
+  if(f.kind==="share")return renderShare(app,f);
+  if(f.kind==="security")return renderSecurity(app,f);
+  function field(key,attrs){var i=el("input",attrs);i.value=d[key];i.oninput=function(){d[key]=i.value};return i}
+  if(f.kind==="cust"){
+    app.appendChild(el("h1",{text:f.id?"تعديل الزبون":"زبون جديد"}));
+    var file=el("input",{type:"file",accept:"image/*",style:"display:none"});
+    file.onchange=function(){if(file.files[0])readPhoto(file.files[0],function(u){d.photo=u;render()})};
+    var pc=el("div",{style:"display:flex;flex-direction:column;gap:8px;align-items:flex-start"});
+    var pb=ib("camera",d.photo?"تغيير الصورة":"إضافة صورة",{"class":"ghost"});pb.onclick=function(){file.click()};
+    pc.appendChild(pb);pc.appendChild(file);
+    if(d.photo){var rm=ib("x","إزالة الصورة",{"class":"ghost"});rm.onclick=function(){d.photo="";render()};pc.appendChild(rm)}
+    app.appendChild(el("div",{style:"display:flex;align-items:center;gap:14px;margin-bottom:14px"},[av(d,true),pc]));
+    app.appendChild(field("name",{placeholder:"اسم الزبون"}));
+    var ph=field("phone",{placeholder:"رقم الجوال (اختياري)",type:"tel",inputmode:"tel"});
+    app.appendChild(ph);
+    var cb=ib("contacts","اختيار من جهات الاتصال",{"class":"ghost",style:"width:100%;margin-bottom:10px"});
+    cb.onclick=function(){
+      var hint="اختيار جهات الاتصال غير متاح هنا. اكتب الرقم يدوياً.";
+      if(!(navigator.contacts&&navigator.contacts.select)){err.textContent=hint;return}
+      navigator.contacts.select(["name","tel"],{multiple:false}).then(function(r){
+        if(!r||!r[0])return;var c=r[0];
+        if(c.tel&&c.tel[0])d.phone=c.tel[0];
+        if(c.name&&c.name[0]&&!d.name.trim())d.name=c.name[0];
+        render()}).catch(function(){err.textContent=hint})};
+    app.appendChild(cb);
+  }else{
+    app.appendChild(el("h1",{text:f.tid?"تعديل الحركة":(d.type==="debt"?"تسجيل دين":"تسجيل دفعة")}));
+    app.appendChild(field("amt",{placeholder:"المبلغ",type:"number",inputmode:"decimal",min:"0"}));
+    var cur=el("select");for(var k in CUR)cur.appendChild(el("option",{value:k,text:CUR[k]}));
+    cur.value=d.cur;cur.onchange=function(){d.cur=cur.value};app.appendChild(cur);
+    app.appendChild(field("note",{placeholder:"ملاحظة (اختياري)"}));
+  }
+  app.appendChild(err);
+  var r=el("div",{"class":"row"});
+  var ok=ib("check","حفظ");
+  ok.onclick=function(){
+    if(f.kind==="cust"){var n=d.name.trim();if(!n){err.textContent="اكتب اسم الزبون.";return}
+      var c;if(f.id){c=data.customers.filter(function(x){return x.id===f.id})[0];c.name=n;c.phone=d.phone.trim();c.photo=d.photo}
+      else{c={id:uid(),name:n,phone:d.phone.trim(),photo:d.photo,tx:[]};data.customers.push(c)}
+      save();form=null;view=c.id;render();return}
+    var a=parseFloat(d.amt);if(!(a>0)){err.textContent="اكتب مبلغاً أكبر من صفر.";return}
+    var c2=data.customers.filter(function(x){return x.id===f.cid})[0];
+    if(f.tid){var t=c2.tx.filter(function(x){return x.id===f.tid})[0];t.amt=a;t.cur=d.cur;t.note=d.note.trim()}
+    else c2.tx.push({id:uid(),type:d.type,amt:a,cur:d.cur,note:d.note.trim(),date:new Date().toISOString().slice(0,10)});
+    save();form=null;render()};
+  var cn=ib("x","إلغاء",{"class":"ghost"});cn.onclick=function(){form=null;render()};
+  r.appendChild(ok);r.appendChild(cn);app.appendChild(r)
+}
+var ab=document.getElementById("addC");ab.appendChild(ic("plus"));ab.appendChild(document.createTextNode("إضافة زبون"));
+ab.onclick=function(){form={kind:"cust",id:null,d:{name:"",phone:"",photo:""}};render()};
+var PINK="dyoon-pin",SYNCK="dyoon-sync",CLOUDK="dyoon-cloud",CL={},syncT=0,locked=false,forgot=false;
+IC.lock='<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
+locked=!!lsGet(PINK);
+function hs(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return s.length+":"+h}
+function hashPin(p){
+  if(window.crypto&&crypto.subtle&&window.TextEncoder){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("dyoon:"+p)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return("0"+x.toString(16)).slice(-2)}).join("")})}
+  return Promise.resolve("w"+hs("dyoon:"+p))}
+function cloudInit(){
+  if(CL.ready)return CL.ready;
+  if(typeof claude==="undefined"||!claude.use)return Promise.resolve(false);
+  CL.ready=Promise.all([claude.use("db"),claude.use("user")]).then(function(r){
+    if(!r[0]||!r[1])return false;
+    return r[1].id().then(function(id){if(!id)return false;CL.db=r[0];CL.uid=id;return true})}).catch(function(){return false});
+  return CL.ready}
+function cdoc(id){return CL.db.doc("data/users/"+CL.uid+"/c_"+id)}
+function syncNow(){
+  return cloudInit().then(function(ok){
+    if(!ok)throw new Error("na");
+    var map={};try{map=JSON.parse(lsGet(SYNCK)||"{}")||{}}catch(e){}
+    var jobs=[],nm={},ids={};
+    data.customers.forEach(function(c){ids[c.id]=1;var j=JSON.stringify(c);nm[c.id]=hs(j);if(map[c.id]!==nm[c.id])jobs.push(cdoc(c.id).set(JSON.parse(j)))});
+    Object.keys(map).forEach(function(id){if(!ids[id])jobs.push(cdoc(id).delete())});
+    return Promise.all(jobs).then(function(){lsSet(SYNCK,JSON.stringify(nm));lsSet("dyoon-last",String(Date.now()));return jobs.length})})}
+function schedSync(){if(lsGet(CLOUDK)!=="1")return;clearTimeout(syncT);syncT=setTimeout(function(){syncNow().catch(function(){})},1500)}
+function cloudRestore(){
+  return cloudInit().then(function(ok){
+    if(!ok)throw new Error("na");
+    return CL.db.collection("data/users/"+CL.uid).get().then(function(snap){
+      var arr=[];snap.docs.forEach(function(d){if(d.id.indexOf("c_")===0){var x=d.data();if(x&&x.id)arr.push(JSON.parse(JSON.stringify(x)))}});
+      return arr})})}
+function renderLock(app){
+  app.appendChild(el("h1",{text:"دفتر الديون"}));
+  var c=el("div",{"class":"card"});
+  if(forgot){
+    c.appendChild(el("p",{text:"سيُمسح الرقم السري وبيانات هذا الجهاز كلها، ثم تسترجعها من الحفظ السحابي أو من النسخة الاحتياطية. هل تريد المتابعة؟"}));
+    var y=el("button",{"class":"danger",text:"نعم، امسح وابدأ"});
+    y.onclick=function(){lsSet(PINK,null);lsSet(KEY,null);lsSet(SYNCK,null);data={customers:[]};locked=false;forgot=false;render()};
+    var n=el("button",{"class":"ghost",text:"رجوع",style:"margin-inline-start:8px"});
+    n.onclick=function(){forgot=false;render()};
+    c.appendChild(y);c.appendChild(n);app.appendChild(c);return}
+  c.appendChild(el("p",{text:"أدخل الرقم السري لفتح الدفتر."}));
+  var i=el("input",{type:"password",inputmode:"numeric",autocomplete:"off",placeholder:"الرقم السري"});
+  var m=el("div",{style:"min-height:24px;color:var(--debt);margin-bottom:8px"});
+  function go(){hashPin(i.value).then(function(h){if(h===lsGet(PINK)){locked=false;render()}else{m.textContent="الرقم غير صحيح.";i.value=""}})}
+  i.onkeydown=function(e){if(e.key==="Enter")go()};
+  var b=el("button",{text:"فتح"});b.onclick=go;
+  var f=el("button",{"class":"ghost",text:"نسيت الرقم السري؟",style:"margin-inline-start:8px"});
+  f.onclick=function(){forgot=true;render()};
+  c.appendChild(i);c.appendChild(m);c.appendChild(b);c.appendChild(f);app.appendChild(c);
+  setTimeout(function(){i.focus()},50)}
+function renderSecurity(app,f){
+  var back=ib("back","رجوع",{"class":"ghost"});back.onclick=function(){form=null;render()};
+  app.appendChild(back);app.appendChild(el("h1",{text:"الحماية والحفظ"}));
+  var pc=el("div",{"class":"card"});pc.appendChild(el("b",{text:"قفل بالرقم السري"}));
+  var hasPin=!!lsGet(PINK);
+  var pm=el("div",{style:"min-height:24px;margin:6px 0",text:hasPin?"القفل مفعّل.":"القفل غير مفعّل."});pc.appendChild(pm);
+  var i1=el("input",{type:"password",inputmode:"numeric",placeholder:hasPin?"رقم سري جديد (4 أرقام على الأقل)":"رقم سري (4 أرقام على الأقل)"});
+  var i2=el("input",{type:"password",inputmode:"numeric",placeholder:"أعد كتابة الرقم"});
+  var sv=el("button",{text:hasPin?"تغيير الرقم":"تفعيل القفل"});
+  sv.onclick=function(){var a=i1.value;
+    if(a.length<4){pm.style.color="var(--debt)";pm.textContent="الرقم قصير، اكتب 4 أرقام على الأقل.";return}
+    if(a!==i2.value){pm.style.color="var(--debt)";pm.textContent="الرقمان غير متطابقين.";return}
+    hashPin(a).then(function(h){lsSet(PINK,h);i1.value="";i2.value="";pm.style.color="var(--pay)";pm.textContent="تم حفظ الرقم، وسيُطلب عند فتح الدفتر.";sv.textContent="تغيير الرقم"})};
+  pc.appendChild(i1);pc.appendChild(i2);pc.appendChild(sv);
+  if(hasPin){var rm=el("button",{"class":"danger",text:"إزالة القفل",style:"margin-inline-start:8px"});
+    rm.onclick=function(){lsSet(PINK,null);pm.style.color="var(--pay)";pm.textContent="تم إلغاء القفل.";rm.remove()};pc.appendChild(rm)}
+  app.appendChild(pc);
+  var cc=el("div",{"class":"card"});cc.appendChild(el("b",{text:"الحفظ السحابي بحساب Claude"}));
+  var cs=el("div",{style:"min-height:24px;margin:6px 0",text:"جارٍ الفحص..."});cc.appendChild(cs);
+  var on=lsGet(CLOUDK)==="1";
+  var bs=el("button",{text:"حفظ نسخة الآن"}),bt=el("button",{"class":"ghost",text:on?"إيقاف الحفظ التلقائي":"تفعيل الحفظ التلقائي"}),br=el("button",{"class":"ghost",text:"استرجاع من السحابة",style:"width:100%"});
+  cc.appendChild(el("div",{"class":"row"},[bs,bt]));cc.appendChild(el("div",{style:"height:8px"}));cc.appendChild(br);
+  var ex=el("div",{style:"margin-top:10px"});cc.appendChild(ex);
+  function say(t,bad){cs.style.color=bad?"var(--debt)":"var(--ink)";cs.textContent=t}
+  var fail="تعذر الحفظ. تأكد من تسجيل الدخول والاتصال.";
+  cloudInit().then(function(ok){say(ok?"متصل بحسابك على Claude.":"غير متاح الآن. افتح الرابط وأنت مسجّل دخول بحساب Claude (من المتصفح أو تطبيق Claude). لا يعمل داخل تطبيقات APK.",!ok)});
+  bs.onclick=function(){say("جارٍ الحفظ...");syncNow().then(function(){say("تم الحفظ السحابي ("+data.customers.length+" زبون).")}).catch(function(){say(fail,true)})};
+  bt.onclick=function(){on=!on;lsSet(CLOUDK,on?"1":"0");bt.textContent=on?"إيقاف الحفظ التلقائي":"تفعيل الحفظ التلقائي";say(on?"الحفظ التلقائي مفعّل.":"الحفظ التلقائي متوقف.");if(on)syncNow().catch(function(){say(fail,true)})};
+  br.onclick=function(){say("جارٍ القراءة...");ex.textContent="";
+    cloudRestore().then(function(arr){
+      if(!arr.length){say("لا توجد بيانات في السحابة.",true);return}
+      say("وجدت "+arr.length+" زبون في السحابة.");
+      var go=el("button",{"class":"danger",text:"استبدال بيانات هذا الجهاز بها"});
+      go.onclick=function(){var nm={};arr.forEach(function(c){nm[c.id]=hs(JSON.stringify(c))});lsSet(SYNCK,JSON.stringify(nm));data={customers:arr};view=null;form=null;save();render()};
+      ex.appendChild(go)}).catch(function(){say("تعذر الوصول للسحابة.",true)})};
+  app.appendChild(cc)}
+render();
+</script>
+</body>
+</html>
